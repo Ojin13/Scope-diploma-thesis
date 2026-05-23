@@ -1,0 +1,24 @@
+default_platform(:android)
+
+platform :android do
+  desc "Upload Android AAB to Google Play Internal Testing"
+  lane :internal do
+    # Upload pre-built AAB to Google Play Internal Testing track
+    # AAB is built by Flutter in a separate CI step (mirrors iOS pattern)
+    # release_status: "draft" - requires manual "Review and roll out" in Play Console
+    # Change to "completed" once pipeline is proven for fully automatic rollout
+    upload_to_play_store(
+      track: "internal",
+      aab: "../build/app/outputs/bundle/release/app-release.aab",
+      skip_upload_metadata: true,
+      skip_upload_changelogs: true,
+      skip_upload_images: true,
+      skip_upload_screenshots: true,
+      release_status: "draft"
+    )
+  end
+
+  error do |lane, exception|
+    UI.error("Failed in lane #{lane}: #{exception.message}")
+  end
+end

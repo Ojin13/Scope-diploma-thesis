@@ -1,0 +1,132 @@
+name: scope
+description: "ScopeRPG"
+publish_to: "none"
+version: 1.0.4+1
+
+environment:
+  sdk: ^3.9.0
+
+dependencies:
+  app_badge_plus: ^1.2.7
+  bloc: ^9.0.0
+  cached_network_image: ^3.4.1
+  collection: ^1.19.1
+  confetti: ^0.8.0
+  cupertino_icons: ^1.0.8
+  device_info_plus: ^11.0.0
+  dio: ^5.7.0
+  firebase_analytics: ^12.1.1
+  firebase_app_check: ^0.4.1+4
+  firebase_auth: ^6.1.0
+  firebase_core: ^4.1.1
+  firebase_crashlytics: ^5.0.0
+  firebase_performance: ^0.11.1+4
+  firebase_remote_config: ^6.1.4
+  fl_chart: ^1.1.1
+  flutter:
+    sdk: flutter
+  flutter_animate: ^4.5.2
+  flutter_bloc: ^9.1.1
+  flutter_cache_manager: ^3.4.1
+  flutter_dotenv: ^6.0.0
+  flutter_image_compress: ^2.4.0
+  flutter_launcher_icons: ^0.14.4
+  flutter_localizations:
+    sdk: flutter
+  flutter_markdown_plus: ^1.0.3
+  flutter_native_splash: ^2.4.7
+  freezed_annotation: ^3.1.0
+  get_it: ^8.2.0
+  go_router: ^17.1.0
+  google_sign_in: ^7.2.0
+  image_cropper: ^11.0.0
+  image_picker: ^1.2.1
+  injectable: ^2.5.1
+  intl: ^0.20.2
+  json_annotation: ^4.9.0
+  lottie: ^3.3.2
+  marquee: ^2.3.0
+  mobile_scanner: ^7.0.0
+  package_info_plus: ^8.0.0
+  qr_flutter: ^4.1.0
+  reactive_forms: ^18.2.0
+  rxdart: ^0.28.0
+  scope_core:
+    path: packages/scope_core
+  scope_design:
+    path: packages/scope_design
+  shared_preferences: ^2.3.2
+  sign_in_with_apple: ^7.0.1
+  url_launcher: ^6.3.2
+
+dev_dependencies:
+  bloc_lint: ^0.3.5
+  build_runner: ^2.6.0
+  cryptography: ^2.7.0
+  drift: ^2.28.1
+  firebase_auth_mocks: ^0.15.1
+  flutter_lints: ^5.0.0
+  flutter_test:
+    sdk: flutter
+  freezed: ^3.2.0
+  go_router_builder: ^4.1.1
+  injectable_generator: ^2.8.1
+  json_serializable: ^6.10.0
+  mocktail: ^1.0.4
+  test: any
+  very_good_analysis: ^9.0.0
+
+# To generate native splash screen, run:
+# dart run flutter_native_splash:create
+flutter_native_splash:
+  color: "#090808"
+  image: "lib/app/assets/images/brand/logo.png"
+  android: true
+  ios: true
+
+# To generate launcher icons, run:
+# dart run flutter_launcher_icons
+flutter_launcher_icons:
+  image_path: "lib/app/assets/images/brand/logo.png"
+  android: true
+  ios: true
+  image_path_ios: "lib/app/assets/images/brand/logo.png"
+  image_path_ios_dark_transparent: "lib/app/assets/images/brand/logo.png"
+
+flutter:
+  generate: true
+  uses-material-design: true
+  assets:
+    - .env
+    - lib/app/assets/lottie/
+    - lib/app/assets/images/
+    - lib/app/assets/images/decorations/
+    - lib/app/assets/images/habit_banners/
+    - lib/app/assets/images/brand/
+    - lib/app/assets/images/projectiles/
+    - lib/app/assets/images/items/
+    - lib/app/assets/images/avatar_classes/
+    - lib/app/assets/images/quests/
+    - lib/app/assets/images/monsters/
+    - lib/app/assets/images/shop/
+    - lib/app/assets/images/leaderboard/
+    - lib/app/assets/images/arena/
+    - lib/app/assets/images/dungeon/
+    - lib/app/assets/images/goals/
+    - lib/app/assets/images/soldiers/bard/
+    - lib/app/assets/images/soldiers/healer/
+    - lib/app/assets/images/soldiers/knight/
+    - lib/app/assets/images/soldiers/mage/
+    - lib/app/assets/images/demons/
+    - lib/app/assets/images/skills/
+    - lib/app/assets/images/skills/bard/
+    - lib/app/assets/images/skills/knight/
+    - lib/app/assets/images/skills/mage/
+    - lib/app/assets/images/skills/healer/
+
+  fonts:
+    - family: EightBitDragon
+      fonts:
+        - asset: lib/app/assets/fonts/eight-bit-dragon/EightBitDragon-anqx.ttf
+
+

@@ -1,0 +1,14 @@
+include:
+  - package:very_good_analysis/analysis_options.yaml
+
+analyzer:
+  exclude:
+    - "**/*.freezed.dart"
+    - "**/*.g.dart"
+
+linter:
+  rules:
+    public_member_api_docs: false
+    lines_longer_than_80_chars: false
+    avoid_returning_this: false
+    avoid_equals_and_hash_code_on_mutable_classes: false

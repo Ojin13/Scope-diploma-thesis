@@ -1,0 +1,2 @@
+json_key_file("google-play-key.json") # Decoded from GitHub secrets in CI into android/
+package_name("com.ojin.scope")

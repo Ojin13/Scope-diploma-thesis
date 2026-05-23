@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Debug-only network security config. Permits cleartext HTTP traffic to the
+  Android emulator loopback (10.0.2.2) and localhost so that dev builds can
+  reach the Firebase Auth emulator (port 9099) and the local backend API.
+  Release builds do not include this file and remain strict HTTPS-only.
+-->
+<network-security-config>
+    <domain-config cleartextTrafficPermitted="true">
+        <domain includeSubdomains="true">10.0.2.2</domain>
+        <domain includeSubdomains="true">localhost</domain>
+        <domain includeSubdomains="true">127.0.0.1</domain>
+    </domain-config>
+</network-security-config>

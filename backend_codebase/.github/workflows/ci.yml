@@ -1,0 +1,28 @@
+name: CI
+
+concurrency:
+  group: ci-${{ github.head_ref || github.run_id }}
+  cancel-in-progress: true
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  inspect:
+    uses: ./.github/workflows/workflow-inspect.yml
+
+  build:
+    needs: inspect
+    uses: ./.github/workflows/workflow-build.yml
+
+  test:
+    needs: build
+    uses: ./.github/workflows/workflow-test.yml
+
+  deploy:
+    if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main'
+    needs: test
+    uses: ./.github/workflows/deploy-cloud-run.yml
+    secrets: inherit

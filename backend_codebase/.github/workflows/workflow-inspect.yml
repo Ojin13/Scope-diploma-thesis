@@ -1,0 +1,65 @@
+name: Inspect
+
+on:
+  workflow_call:
+
+env:
+  DOTNET_SKIP_FIRST_TIME_EXPERIENCE: "true"
+  DOTNET_CLI_TELEMETRY_OPTOUT: "true"
+
+jobs:
+  inspect:
+    name: CSharpier & ReSharper
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Setup .NET
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 8.0.x
+
+      - name: Cache NuGet packages
+        uses: actions/cache@v4
+        with:
+          path: ~/.nuget/packages
+          key: nuget-${{ runner.os }}-${{ hashFiles('**/*.csproj') }}
+          restore-keys: nuget-${{ runner.os }}-
+
+      - name: Restore dependencies
+        run: dotnet restore
+
+      - name: Restore .NET tools
+        run: dotnet tool restore
+
+      - name: Check formatting with CSharpier
+        run: dotnet csharpier check .
+
+      - name: Run ReSharper InspectCode
+        run: |
+          dotnet jb inspectcode Scope.sln \
+            --output=inspectcode-results.xml \
+            --format=Xml \
+            --severity=WARNING
+
+          dotnet jb inspectcode Scope.sln \
+            --output=inspectcode-results.txt \
+            --format=Text \
+            --severity=WARNING
+
+      - name: Check ReSharper results
+        run: |
+          # Filter out known acceptable warnings common in ASP.NET/EF Core projects
+          grep -v 'CollectionNeverUpdated.Global' inspectcode-results.xml | \
+          grep -v 'UnusedAutoPropertyAccessor.Global' > filtered-results.xml
+
+          if grep -q 'Severity="WARNING"\|Severity="ERROR"' filtered-results.xml; then
+            echo "::error::ReSharper found issues:"
+            echo "=========================================="
+            grep 'Severity="WARNING"\|Severity="ERROR"' filtered-results.xml
+            exit 1
+          else
+            echo "No warnings or errors found by ReSharper (after filtering)"
+          fi

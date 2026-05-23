@@ -1,0 +1,1233 @@
+// Scope Backend - Entity Relationship Diagram (DBML)
+// Paste into https://dbdiagram.io to visualize and interact.
+
+// ============================================================
+// ENUMS
+// ============================================================
+
+Enum TimePeriodType {
+  day
+  week
+  month
+  year
+}
+
+Enum TaskPriorityType {
+  low
+  normal
+  high
+  critical
+}
+
+Enum GoalIntervalType {
+  perDay
+  perWeek
+  perMonth
+}
+
+Enum ShowHabitIntervalType {
+  daily
+  monthly
+}
+
+Enum UnitType {
+  weight
+  time
+  length
+  volume
+  custom
+  times
+}
+
+Enum ProjectionTimePeriod {
+  month
+  sixMonths
+  year
+  fiveYears
+  tenYears
+}
+
+Enum ProjectionVariant {
+  weak
+  ideal
+  overkill
+}
+
+Enum AvatarClass {
+  knight
+  wizard
+  archer
+  rogue
+}
+
+Enum SoldierClassType {
+  knight
+  mage
+  healer
+  bard
+}
+
+Enum MonsterClassType {
+  brawler
+  magicalBeast
+  shaman
+  flying
+}
+
+Enum AchievementCategory {
+  stats
+  tasks
+  habits
+  goals
+  social
+  misc
+}
+
+Enum HabitCategoryType {
+  fitness
+  social
+  mindfulness
+  learning
+  finance
+  work
+  nutrition
+  health
+  other
+  wrath
+  pride
+  sloth
+  lust
+  gluttony
+  envy
+  greed
+  otherDemon
+}
+
+Enum GoalCategoryType {
+  fitness
+  social
+  mindfulness
+  learning
+  finance
+  work
+  nutrition
+  health
+}
+
+Enum ChecklistItemType {
+  createCustomHabit
+  getPremadeHabit
+  getBadHabit
+  createFirstTask
+  createFirstProject
+  createFirstCustomGoal
+  startFirstPremadeGoal
+  saveRecoveryKey
+  writeUnguidedJournalEntry
+  writeGuidedJournalEntry
+  allocateSoldierSkillPoints
+  equipFirstItem
+  defeatPlayerInArena
+  completeFirstAdventureQuest
+  buyFirstShopItem
+  addWishlistItem
+}
+
+Enum ItemType {
+  consumable
+  weapon
+  helmet
+  shoes
+  ring
+  armor
+  gloves
+  necklace
+  belt
+}
+
+Enum ItemRarity {
+  common
+  rare
+  epic
+  legendary
+}
+
+Enum EquipmentSlot {
+  weapon
+  helmet
+  armor
+  gloves
+  shoes
+  ring
+  necklace
+  belt
+}
+
+Enum AdventureQuestTier {
+  bossFightOnly
+  multiPhase
+}
+
+Enum WishlistItemStatus {
+  active
+  purchased
+}
+
+Enum JournalEntryPurpose {
+  normalWrite
+  plan
+  retrospection
+}
+
+Enum RetrospectionCategory {
+  general
+  goalProgress
+}
+
+Enum WhatsNewType {
+  promo
+  changelog
+}
+
+Enum KeyTransferStatus {
+  pending
+  used
+}
+
+Enum OnboardingGender {
+  male
+  female
+  other
+}
+
+Enum RewardReason {
+  pastHabitCompletion
+  habitCompletion
+  goalCompletion
+  journalEntryCreation
+  shopPurchase
+  questCompletion
+  sellItem
+  arenaVictory
+  arenaEntryPurchase
+  shopReroll
+  questRetry
+  checklistCompletion
+  achievementCompletion
+  earlySubGoalUnlock
+  infocardCompletion
+  dungeonVictory
+  wishlistPurchase
+  taskCompletion
+  overdrawReconciliation
+  gift
+}
+
+// ============================================================
+// USERS
+// ============================================================
+
+Table Users {
+  Id varchar [pk]
+  CreatedAt timestamp
+  UpdatedAt timestamp
+  IsDeleted boolean
+
+  UserName varchar
+  Email varchar
+  IsAnonymous boolean
+  ProfilePictureFilename varchar [null]
+  EncryptedEncryptionKey text [note: 'AES key wrapped with recovery-code-derived key']
+  HmacKey text [note: 'Base64 HMAC key for request signing']
+
+  GoldAmount integer [default: 0]
+  ExpAmount integer [default: 0]
+  SilverAmount integer [default: 0]
+  Armor integer [default: 0]
+  Strength integer [default: 0]
+  Intelligence integer [default: 0]
+  Speed integer [default: 0]
+  Luck integer [default: 0]
+  Vitality integer [default: 0]
+
+  AvatarClass AvatarClass [null]
+  HasCompletedChecklist boolean [default: false]
+  Gender OnboardingGender [null]
+  BirthYear integer [null]
+
+  RealLifeStrength integer [default: 50]
+  RealLifeIntelligence integer [default: 50]
+  RealLifeSocial integer [default: 50]
+  RealLifeVitality integer [default: 50]
+  RealLifeClarity integer [default: 50]
+  RealLifeCharisma integer [default: 50]
+  RealLifeWillpower integer [default: 50]
+
+  ResetAt timestamp [null, note: 'set by POST /users/current/reset; sync barrier for stale devices']
+}
+
+// ============================================================
+// TIME PERIODS (global, no owner)
+// ============================================================
+
+Table TimePeriods {
+  Id varchar [pk]
+  CreatedAt timestamp
+  UpdatedAt timestamp
+  IsDeleted boolean
+
+  TimeValue timestamp
+  TimePeriodType TimePeriodType
+
+  Indexes {
+    UpdatedAt [name: 'IX_TimePeriods_UpdatedAt']
+  }
+}
+
+// ============================================================
+// PROJECTS
+// ============================================================
+
+Table Projects {
+  Id varchar [pk]
+  CreatedAt timestamp
+  UpdatedAt timestamp
+  IsDeleted boolean
+
+  UserId varchar [ref: > Users.Id, note: 'cascade delete on user removal']
+  Name varchar
+  Description varchar
+
+  Indexes {
+    (UserId, UpdatedAt) [name: 'IX_Projects_UserId_UpdatedAt']
+  }
+}
+
+// ============================================================
+// TASKS
+// ============================================================
+
+Table Tasks {
+  Id varchar [pk]
+  CreatedAt timestamp
+  UpdatedAt timestamp
+  IsDeleted boolean
+
+  Name varchar
+  Description varchar
+  Priority TaskPriorityType [null]
+  Difficulty integer [null]
+  IsCompleted boolean
+  SortOrder integer [default: 0]
+
+  UserId varchar [ref: > Users.Id, note: 'cascade delete']
+  TimePeriodId varchar [ref: > TimePeriods.Id, note: 'restrict']
+  ParentTaskId varchar [null, ref: > Tasks.Id, note: 'restrict']
+  ProjectId varchar [null, ref: > Projects.Id, note: 'set null on project delete']
+  PremadeTaskId varchar [null, ref: > PremadeTasks.Id, note: 'set null on template delete']
+
+  Indexes {
+    (UserId, UpdatedAt) [name: 'IX_Tasks_UserId_UpdatedAt']
+    (ProjectId, UpdatedAt) [name: 'IX_Tasks_ProjectId_UpdatedAt']
+  }
+}
+
+// ============================================================
+// HABIT UNITS
+// ============================================================
+
+Table HabitUnits {
+  Id varchar [pk]
+  CreatedAt timestamp
+  UpdatedAt timestamp
+  IsDeleted boolean
+
+  UserId varchar [null, ref: > Users.Id, note: 'cascade; null for global units']
+  IsClonedFromPremade boolean
+  Name varchar
+  UnitType UnitType
+  IsGlobal boolean
+  IsArchived boolean
+  IsTemplate boolean
+
+  Indexes {
+    (UserId, UpdatedAt) [name: 'IX_HabitUnits_UserId_UpdatedAt']
+  }
+}
+
+// ============================================================
+// PREMADE HABITS (global library plus user-published)
+// ============================================================
+
+Table PremadeHabits {
+  Id varchar [pk]
+  CreatedAt timestamp
+  UpdatedAt timestamp
+  IsDeleted boolean
+
+  Name varchar
+  Description varchar
+  IsBadHabit boolean
+  AcceptedUnitType UnitType
+  UnitId varchar [ref: > HabitUnits.Id, note: 'restrict']
+  IntervalId varchar [ref: > HabitIntervals.Id, note: 'restrict']
+  CategoryType HabitCategoryType
+  IconCode varchar
+  BannerImageLocalPath varchar [null]
+  CustomBannerImageFilename varchar [null]
+  NumberOfUsers integer
+  IsArchived boolean
+  IsGoalExclusive boolean
+  AuthorId varchar [null, ref: > Users.Id, note: 'set null on author delete']
+
+  StatStrength integer [null]
+  StatIntelligence integer [null]
+  StatSocial integer [null]
+  StatVitality integer [null]
+  StatClarity integer [null]
+  StatCharisma integer [null]
+  StatWillpower integer [null]
+
+  Indexes {
+    UpdatedAt [name: 'IX_PremadeHabits_UpdatedAt']
+  }
+}
+
+// ============================================================
+// HABITS
+// ============================================================
+
+Table Habits {
+  Id varchar [pk]
+  CreatedAt timestamp
+  UpdatedAt timestamp
+  IsDeleted boolean
+
+  UserId varchar [ref: > Users.Id, note: 'cascade']
+  Name varchar
+  Description varchar
+  IsBadHabit boolean
+  PremadeHabitId varchar [null, ref: > PremadeHabits.Id, note: 'set null on template delete']
+  IsPublished boolean
+  UnitId varchar [ref: > HabitUnits.Id, note: 'restrict']
+  CategoryType HabitCategoryType
+  IconCode varchar
+  StartDate timestamp
+  EndDate timestamp [null]
+  ReminderMinuteOfDay integer [null]
+
+  StatStrength integer [null]
+  StatIntelligence integer [null]
+  StatSocial integer [null]
+  StatVitality integer [null]
+  StatClarity integer [null]
+  StatCharisma integer [null]
+  StatWillpower integer [null]
+
+  Indexes {
+    (UserId, UpdatedAt) [name: 'IX_Habits_UserId_UpdatedAt']
+  }
+}
+
+// ============================================================
+// HABIT INTERVALS
+// ============================================================
+
+Table HabitIntervals {
+  Id varchar [pk]
+  CreatedAt timestamp
+  UpdatedAt timestamp
+  IsDeleted boolean
+
+  UserId varchar [null, ref: > Users.Id, note: 'cascade; null for templates']
+  HabitId varchar [null, ref: > Habits.Id, note: 'cascade; null for templates']
+  IsTemplate boolean
+  GoalIntervalType GoalIntervalType
+  ShowHabitIntervalType ShowHabitIntervalType
+  ShowHabitOnDays varchar
+  StartDate timestamp
+  EndDate timestamp [null]
+  CompletionGoal double
+  IsGlobal boolean
+  HabitUnitId varchar [ref: > HabitUnits.Id, note: 'restrict']
+  GoalUnitId varchar [ref: > HabitUnits.Id, note: 'restrict']
+
+  Indexes {
+    (UserId, UpdatedAt) [name: 'IX_HabitIntervals_UserId_UpdatedAt']
+  }
+}
+
+// ============================================================
+// HABIT COMPLETION LOGS
+// ============================================================
+
+Table HabitCompletionLogs {
+  Id varchar [pk]
+  CreatedAt timestamp
+  UpdatedAt timestamp
+  IsDeleted boolean
+
+  UserId varchar [ref: > Users.Id, note: 'cascade']
+  HabitId varchar [ref: > Habits.Id, note: 'cascade']
+  UnitId varchar [ref: > HabitUnits.Id, note: 'restrict']
+  IntervalId varchar [ref: > HabitIntervals.Id, note: 'restrict']
+  LogTime timestamp
+  LogValue double
+  LogNote varchar [null]
+  GainedExperience integer
+  GainedStrength integer [null]
+  GainedIntelligence integer [null]
+  GainedSocial integer [null]
+  GainedVitality integer [null]
+  GainedClarity integer [null]
+  GainedCharisma integer [null]
+  GainedWillpower integer [null]
+  LogPrice integer
+  WonTimerBattle boolean
+
+  Indexes {
+    (UserId, UpdatedAt) [name: 'IX_HabitCompletionLogs_UserId_UpdatedAt']
+  }
+}
+
+// ============================================================
+// HABIT COMPLETION PROJECTIONS (global; tied to premade habits)
+// ============================================================
+
+Table HabitCompletionProjections {
+  Id varchar [pk]
+  CreatedAt timestamp
+  UpdatedAt timestamp
+  IsDeleted boolean
+
+  PremadeHabitId varchar [ref: > PremadeHabits.Id, note: 'cascade']
+  ProjectionValue integer
+  ProjectionDescription varchar
+  TimePeriod ProjectionTimePeriod
+  Variant ProjectionVariant
+  UnitId varchar [ref: > HabitUnits.Id, note: 'restrict']
+
+  Indexes {
+    UpdatedAt [name: 'IX_HabitCompletionProjections_UpdatedAt']
+  }
+}
+
+// ============================================================
+// SOLDIERS (one per habit)
+// ============================================================
+
+Table Soldiers {
+  Id varchar [pk]
+  CreatedAt timestamp
+  UpdatedAt timestamp
+  IsDeleted boolean
+
+  UserId varchar [ref: > Users.Id, note: 'cascade']
+  HabitId varchar [unique, ref: - Habits.Id, note: 'cascade; one soldier per habit']
+  Name varchar
+  SoldierClass SoldierClassType
+  Armor integer
+  Strength integer
+  Intelligence integer
+  Speed integer
+  Luck integer
+  Vitality integer
+
+  Indexes {
+    (UserId, UpdatedAt) [name: 'IX_Soldiers_UserId_UpdatedAt']
+  }
+}
+
+// ============================================================
+// JOURNAL
+// ============================================================
+
+Table GuidedJournalQuestionSets {
+  Id varchar [pk]
+  CreatedAt timestamp
+  UpdatedAt timestamp
+  IsDeleted boolean
+
+  Name varchar
+  Description varchar [null]
+  Questions text [note: 'JSON-serialized question list']
+  ImagePath varchar [null]
+  TargetedTimePeriodTypes varchar [null]
+  IsForPlanning boolean
+  IsForReflection boolean
+  RetrospectionCategory RetrospectionCategory [null]
+
+  Indexes {
+    UpdatedAt [name: 'IX_GuidedJournalQuestionSets_UpdatedAt']
+  }
+}
+
+Table JournalEntries {
+  Id varchar [pk]
+  CreatedAt timestamp
+  UpdatedAt timestamp
+  IsDeleted boolean
+
+  UserId varchar [ref: > Users.Id, note: 'cascade']
+  Headline varchar
+  Content text
+  TimePeriodId varchar [ref: > TimePeriods.Id, note: 'restrict']
+  Purpose JournalEntryPurpose
+  GuidedJournalQuestionSetId varchar [null, ref: > GuidedJournalQuestionSets.Id, note: 'restrict']
+  GoalId varchar [null, ref: > Goals.Id, note: 'restrict']
+  GainedStrength integer [null]
+  GainedIntelligence integer [null]
+  GainedSocial integer [null]
+  GainedVitality integer [null]
+  GainedClarity integer [null]
+  GainedCharisma integer [null]
+  GainedWillpower integer [null]
+  AiAnalyzedAtUtc timestamp [null]
+
+  Indexes {
+    (UserId, UpdatedAt) [name: 'IX_JournalEntries_UserId_UpdatedAt']
+  }
+}
+
+// ============================================================
+// PREMADE GOALS LIBRARY
+// ============================================================
+
+Table PremadeGoals {
+  Id varchar [pk]
+  CreatedAt timestamp
+  UpdatedAt timestamp
+  IsDeleted boolean
+
+  Name varchar
+  Description varchar
+  Difficulty integer
+  CategoryType GoalCategoryType
+  TimePeriodType TimePeriodType [default: 'month']
+  AllowUnorderedCompletion boolean [default: false]
+  NumberOfUsers integer
+  BannerFilename varchar [null]
+  ParentPremadeGoalId varchar [null, ref: > PremadeGoals.Id, note: 'restrict']
+  TimePeriodOffset integer [default: 0]
+  SortOrder integer [default: 0]
+  PremadeDungeonId varchar [null, ref: > PremadeDungeons.Id, note: 'restrict']
+  ImagePath varchar [null]
+  IsContainer boolean [default: false]
+
+  Indexes {
+    UpdatedAt [name: 'IX_PremadeGoals_UpdatedAt']
+  }
+}
+
+Table PremadeTasks {
+  Id varchar [pk]
+  CreatedAt timestamp
+  UpdatedAt timestamp
+  IsDeleted boolean
+
+  Name varchar
+  Description varchar
+  PremadeGoalId varchar [ref: > PremadeGoals.Id, note: 'cascade']
+  ParentPremadeTaskId varchar [null, ref: > PremadeTasks.Id, note: 'restrict']
+  SortOrder integer [default: 0]
+
+  Indexes {
+    UpdatedAt [name: 'IX_PremadeTasks_UpdatedAt']
+  }
+}
+
+Table PremadeGoalHabitConnectors {
+  Id varchar [pk]
+  CreatedAt timestamp
+  UpdatedAt timestamp
+  IsDeleted boolean
+
+  PremadeGoalId varchar [ref: > PremadeGoals.Id, note: 'cascade']
+  PremadeHabitId varchar [ref: > PremadeHabits.Id, note: 'restrict']
+
+  Indexes {
+    (PremadeGoalId, PremadeHabitId) [unique, name: 'IX_PremadeGoalHabitConnectors_PremadeGoalId_PremadeHabitId']
+    UpdatedAt [name: 'IX_PremadeGoalHabitConnectors_UpdatedAt']
+  }
+}
+
+Table PremadeInfocards {
+  Id varchar [pk]
+  CreatedAt timestamp
+  UpdatedAt timestamp
+  IsDeleted boolean
+
+  Name varchar
+  Content text
+  PremadeGoalId varchar [ref: > PremadeGoals.Id, note: 'cascade']
+  ImagePath varchar [null]
+  SortOrder integer [default: 0]
+
+  Indexes {
+    UpdatedAt [name: 'IX_PremadeInfocards_UpdatedAt']
+  }
+}
+
+Table PremadeGoalGuidedJournals {
+  Id varchar [pk]
+  CreatedAt timestamp
+  UpdatedAt timestamp
+  IsDeleted boolean
+
+  PremadeGoalId varchar [ref: > PremadeGoals.Id, note: 'cascade']
+  GuidedJournalQuestionSetId varchar [ref: > GuidedJournalQuestionSets.Id, note: 'restrict']
+  IsRequired boolean
+
+  Indexes {
+    UpdatedAt [name: 'IX_PremadeGoalGuidedJournals_UpdatedAt']
+  }
+}
+
+// ============================================================
+// GOALS
+// ============================================================
+
+Table Goals {
+  Id varchar [pk]
+  CreatedAt timestamp
+  UpdatedAt timestamp
+  IsDeleted boolean
+
+  UserId varchar [ref: > Users.Id, note: 'cascade']
+  Name varchar
+  Description varchar
+  TimePeriodId varchar [ref: > TimePeriods.Id, note: 'restrict']
+  CategoryType GoalCategoryType [null]
+  IsCompleted boolean
+  Started timestamp
+  Deadline timestamp [null]
+  ParentGoalId varchar [null, ref: > Goals.Id, note: 'restrict']
+  PremadeGoalId varchar [null, ref: > PremadeGoals.Id, note: 'set null on template delete']
+  AllowUnorderedCompletion boolean [default: false]
+  SortOrder integer [default: 0]
+  PremadeDungeonId varchar [null, ref: > PremadeDungeons.Id, note: 'restrict']
+  ImagePath varchar [null]
+  IsContainer boolean [default: false]
+  IsRootParent boolean [default: false]
+  Motivation varchar [null]
+  DesiredOutcome varchar [null]
+  WeeklyRetrospectionEnabled boolean [default: false]
+  MonthlyRetrospectionEnabled boolean [default: false]
+  ReflectionReminderMinuteOfDay integer [null]
+
+  Indexes {
+    (UserId, UpdatedAt) [name: 'IX_Goals_UserId_UpdatedAt']
+  }
+}
+
+Table GoalHabitConnectors {
+  Id varchar [pk]
+  CreatedAt timestamp
+  UpdatedAt timestamp
+  IsDeleted boolean
+
+  UserId varchar [ref: > Users.Id, note: 'cascade']
+  GoalId varchar [ref: > Goals.Id, note: 'restrict']
+  HabitId varchar [ref: > Habits.Id, note: 'restrict']
+
+  Indexes {
+    (GoalId, HabitId) [unique, name: 'IX_GoalHabitConnectors_GoalId_HabitId']
+    (UserId, UpdatedAt) [name: 'IX_GoalHabitConnectors_UserId_UpdatedAt']
+  }
+}
+
+Table TaskGoalConnectors {
+  Id varchar [pk]
+  CreatedAt timestamp
+  UpdatedAt timestamp
+  IsDeleted boolean
+
+  UserId varchar [ref: > Users.Id, note: 'cascade']
+  GoalId varchar [ref: > Goals.Id, note: 'restrict']
+  TaskId varchar [ref: > Tasks.Id, note: 'restrict']
+
+  Indexes {
+    (GoalId, TaskId) [unique, name: 'IX_TaskGoalConnectors_GoalId_TaskId']
+    (UserId, UpdatedAt) [name: 'IX_TaskGoalConnectors_UserId_UpdatedAt']
+  }
+}
+
+Table Infocards {
+  Id varchar [pk]
+  CreatedAt timestamp
+  UpdatedAt timestamp
+  IsDeleted boolean
+
+  UserId varchar [ref: > Users.Id, note: 'cascade']
+  Name varchar
+  Content text
+  IsRead boolean [default: false]
+  TimePeriodId varchar [ref: > TimePeriods.Id, note: 'restrict']
+  GoalId varchar [ref: > Goals.Id, note: 'restrict']
+  ImagePath varchar [null]
+  SortOrder integer [default: 0]
+
+  Indexes {
+    (UserId, UpdatedAt) [name: 'IX_Infocards_UserId_UpdatedAt']
+  }
+}
+
+// ============================================================
+// CHECKLIST
+// ============================================================
+
+Table ChecklistItems {
+  Id varchar [pk]
+  CreatedAt timestamp
+  UpdatedAt timestamp
+  IsDeleted boolean
+
+  UserId varchar [ref: > Users.Id, note: 'cascade']
+  ItemType ChecklistItemType
+  IsCompleted boolean
+  CompletedAtUtc timestamp [null]
+
+  Indexes {
+    (UserId, UpdatedAt) [name: 'IX_ChecklistItems_UserId_UpdatedAt']
+  }
+}
+
+// ============================================================
+// ACHIEVEMENTS
+// ============================================================
+
+Table AchievementDefinitions {
+  Id varchar [pk]
+  CreatedAt timestamp
+  UpdatedAt timestamp
+  IsDeleted boolean
+
+  Name varchar
+  Description varchar
+  ImagePath varchar
+  ExpReward integer
+  GoldReward integer
+  IsSecret boolean
+  Category AchievementCategory
+  GroupId varchar [null]
+  GroupOrder integer [default: 0]
+}
+
+Table UserAchievements {
+  Id varchar [pk]
+  CreatedAt timestamp
+  UpdatedAt timestamp
+  IsDeleted boolean
+
+  UserId varchar [ref: > Users.Id, note: 'cascade']
+  AchievementDefinitionId varchar [ref: > AchievementDefinitions.Id, note: 'restrict']
+  AchievedAt timestamp
+
+  Indexes {
+    (UserId, AchievementDefinitionId) [unique, name: 'IX_UserAchievements_UserId_AchievementDefinitionId']
+    (UserId, UpdatedAt) [name: 'IX_UserAchievements_UserId_UpdatedAt']
+  }
+}
+
+// ============================================================
+// LEDGERS (append-only; UpdatedAt and IsDeleted unused)
+// ============================================================
+
+Table ExpLedgerEntries {
+  Id varchar [pk]
+  CreatedAt timestamp
+  UpdatedAt timestamp
+  IsDeleted boolean
+
+  UserId varchar [ref: > Users.Id, note: 'cascade']
+  Amount integer [note: 'signed; can be negative for spends or reconciliation']
+  Reason RewardReason
+  OccurredAt timestamp
+  IdempotencyKey varchar [null, note: 'null for server-generated rows']
+
+  Indexes {
+    (UserId, UpdatedAt) [name: 'IX_ExpLedgerEntries_UserId_UpdatedAt']
+    (UserId, IdempotencyKey) [name: 'IX_ExpLedgerEntries_UserId_IdempotencyKey']
+  }
+}
+
+Table GoldLedgerEntries {
+  Id varchar [pk]
+  CreatedAt timestamp
+  UpdatedAt timestamp
+  IsDeleted boolean
+
+  UserId varchar [ref: > Users.Id, note: 'cascade']
+  Amount integer
+  Reason RewardReason
+  OccurredAt timestamp
+  IdempotencyKey varchar [null]
+
+  Indexes {
+    (UserId, UpdatedAt) [name: 'IX_GoldLedgerEntries_UserId_UpdatedAt']
+    (UserId, IdempotencyKey) [name: 'IX_GoldLedgerEntries_UserId_IdempotencyKey']
+  }
+}
+
+Table SilverLedgerEntries {
+  Id varchar [pk]
+  CreatedAt timestamp
+  UpdatedAt timestamp
+  IsDeleted boolean
+
+  UserId varchar [ref: > Users.Id, note: 'cascade']
+  Amount integer
+  Reason RewardReason
+  OccurredAt timestamp
+  IdempotencyKey varchar [null]
+
+  Indexes {
+    (UserId, UpdatedAt) [name: 'IX_SilverLedgerEntries_UserId_UpdatedAt']
+    (UserId, IdempotencyKey) [name: 'IX_SilverLedgerEntries_UserId_IdempotencyKey']
+  }
+}
+
+// ============================================================
+// INVENTORY
+// ============================================================
+
+Table ItemInstances {
+  Id varchar [pk]
+  CreatedAt timestamp
+  UpdatedAt timestamp
+  IsDeleted boolean
+
+  UserId varchar [ref: > Users.Id, note: 'cascade']
+  Name varchar
+  Description varchar
+  ImagePath varchar
+  ImageUrl varchar [null]
+  ItemType ItemType
+  BaseStats text [note: 'JSON-encoded stat block']
+  BonusStats text [note: 'JSON-encoded stat block']
+  BuyPrice integer
+  ItemLevel integer
+  Rarity ItemRarity
+
+  Indexes {
+    (UserId, UpdatedAt) [name: 'IX_ItemInstances_UserId_UpdatedAt']
+  }
+}
+
+Table InventoryEntries {
+  Id varchar [pk]
+  CreatedAt timestamp
+  UpdatedAt timestamp
+  IsDeleted boolean
+
+  UserId varchar [ref: > Users.Id, note: 'cascade']
+  ItemId varchar [ref: > ItemInstances.Id, note: 'restrict']
+
+  Indexes {
+    (UserId, ItemId) [unique, name: 'IX_InventoryEntries_UserId_ItemId']
+    (UserId, UpdatedAt) [name: 'IX_InventoryEntries_UserId_UpdatedAt']
+  }
+}
+
+Table EquippedItems {
+  Id varchar [pk]
+  CreatedAt timestamp
+  UpdatedAt timestamp
+  IsDeleted boolean
+
+  UserId varchar [ref: > Users.Id, note: 'cascade']
+  Slot EquipmentSlot
+  ItemInstanceId varchar [ref: > ItemInstances.Id, note: 'restrict']
+
+  Indexes {
+    (UserId, UpdatedAt) [name: 'IX_EquippedItems_UserId_UpdatedAt']
+  }
+}
+
+Table DailyShopItems {
+  Id varchar [pk]
+  CreatedAt timestamp
+  UpdatedAt timestamp
+  IsDeleted boolean [note: 'hard-deleted after 7 days; ephemeral regenerating']
+
+  UserId varchar [ref: > Users.Id, note: 'cascade']
+  Name varchar
+  Description varchar
+  ImagePath varchar
+  ItemType ItemType
+  BaseStats text
+  BonusStats text
+  BuyPrice integer
+  ItemLevel integer
+  Rarity ItemRarity
+  TemplateId varchar
+
+  Indexes {
+    (UserId, UpdatedAt) [name: 'IX_DailyShopItems_UserId_UpdatedAt']
+  }
+}
+
+Table WishlistItems {
+  Id varchar [pk]
+  CreatedAt timestamp
+  UpdatedAt timestamp
+  IsDeleted boolean
+
+  UserId varchar [ref: > Users.Id, note: 'cascade']
+  Name varchar
+  Description varchar [null]
+  ImageFilename varchar [null]
+  SilverPrice integer
+  Status WishlistItemStatus
+  PurchasedAt timestamp [null]
+
+  Indexes {
+    (UserId, UpdatedAt) [name: 'IX_WishlistItems_UserId_UpdatedAt']
+  }
+}
+
+// ============================================================
+// MONSTERS AND DUNGEONS
+// ============================================================
+
+Table PremadeMonsters {
+  Id varchar [pk]
+  CreatedAt timestamp
+  UpdatedAt timestamp
+  IsDeleted boolean
+
+  Name varchar
+  Description varchar
+  MonsterClass MonsterClassType
+  ArmorWeight integer
+  StrengthWeight integer
+  IntelligenceWeight integer
+  SpeedWeight integer
+  LuckWeight integer
+  VitalityWeight integer
+  ImagePath varchar
+  IconPath varchar [null]
+  Element varchar [null]
+
+  Indexes {
+    UpdatedAt [name: 'IX_PremadeMonsters_UpdatedAt']
+  }
+}
+
+Table PremadeDungeons {
+  Id varchar [pk]
+  CreatedAt timestamp
+  UpdatedAt timestamp
+  IsDeleted boolean
+
+  Name varchar
+  Description varchar
+  BackgroundImageIndex integer
+
+  Indexes {
+    UpdatedAt [name: 'IX_PremadeDungeons_UpdatedAt']
+  }
+}
+
+Table PremadeDungeonEncounters {
+  Id varchar [pk]
+  CreatedAt timestamp
+  UpdatedAt timestamp
+  IsDeleted boolean
+
+  PremadeDungeonId varchar [ref: > PremadeDungeons.Id, note: 'cascade']
+  SortOrder integer
+
+  Indexes {
+    (PremadeDungeonId, SortOrder) [unique, name: 'IX_PremadeDungeonEncounters_DungeonId_SortOrder']
+    UpdatedAt [name: 'IX_PremadeDungeonEncounters_UpdatedAt']
+  }
+}
+
+Table PremadeDungeonMonsters {
+  Id varchar [pk]
+  CreatedAt timestamp
+  UpdatedAt timestamp
+  IsDeleted boolean
+
+  PremadeDungeonEncounterId varchar [ref: > PremadeDungeonEncounters.Id, note: 'cascade']
+  PremadeMonsterId varchar [ref: > PremadeMonsters.Id, note: 'restrict']
+  Level integer
+  Position integer
+  PowerScalar double [default: 1.0]
+  IsBoss boolean [default: false]
+
+  Indexes {
+    (PremadeDungeonEncounterId, Position) [unique, name: 'IX_PremadeDungeonMonsters_EncounterId_Position']
+    UpdatedAt [name: 'IX_PremadeDungeonMonsters_UpdatedAt']
+  }
+}
+
+Table PremadeDungeonRequiredHabits {
+  Id varchar [pk]
+  CreatedAt timestamp
+  UpdatedAt timestamp
+  IsDeleted boolean
+
+  PremadeDungeonId varchar [ref: > PremadeDungeons.Id, note: 'cascade']
+  PremadeHabitId varchar [ref: > PremadeHabits.Id, note: 'restrict']
+
+  Indexes {
+    (PremadeDungeonId, PremadeHabitId) [unique, name: 'IX_PremadeDungeonRequiredHabits_DungeonId_HabitId']
+    UpdatedAt [name: 'IX_PremadeDungeonRequiredHabits_UpdatedAt']
+  }
+}
+
+// ============================================================
+// ADVENTURE BOARD
+// ============================================================
+
+Table AdventureQuests {
+  Id varchar [pk]
+  CreatedAt timestamp
+  UpdatedAt timestamp
+  IsDeleted boolean [note: 'hard-deleted after 7 days; ephemeral regenerating']
+
+  UserId varchar [ref: > Users.Id, note: 'cascade']
+  Name varchar
+  Description varchar
+  TemplateId varchar
+  JourneyImagePath varchar
+  Tier AdventureQuestTier
+  MaxSoldiers integer [default: 3]
+  HasSoldierPhase boolean
+  TimerMinutes integer
+  TimerEndTime timestamp [null]
+  AvatarLevelAtActivation integer [null]
+  GoldReward integer
+  IsCompleted boolean
+  IsVictory boolean
+  IsDefeated boolean
+  RevealAt timestamp
+
+  Indexes {
+    (UserId, UpdatedAt) [name: 'IX_AdventureQuests_UserId_UpdatedAt']
+  }
+}
+
+Table AdventureQuestMonsters {
+  Id varchar [pk]
+  CreatedAt timestamp
+  UpdatedAt timestamp
+  IsDeleted boolean
+
+  AdventureQuestId varchar [ref: > AdventureQuests.Id, note: 'cascade']
+  PremadeMonsterId varchar [ref: > PremadeMonsters.Id, note: 'restrict']
+  UserId varchar [ref: > Users.Id, note: 'cascade']
+  Level integer
+  Position integer
+  PowerScalar double [default: 1.0]
+  IsBoss boolean [default: false]
+
+  Indexes {
+    (AdventureQuestId, Position) [unique, name: 'IX_AdventureQuestMonsters_QuestId_Position']
+    (UserId, UpdatedAt) [name: 'IX_AdventureQuestMonsters_UserId_UpdatedAt']
+  }
+}
+
+// ============================================================
+// ARENA
+// ============================================================
+
+Table ArenaFights {
+  Id varchar [pk]
+  CreatedAt timestamp
+  UpdatedAt timestamp
+  IsDeleted boolean [note: 'hard-deleted after 7 days; ephemeral regenerating']
+
+  UserId varchar [ref: > Users.Id, note: 'cascade']
+  OpponentId varchar [ref: > Users.Id, note: 'cascade']
+  IsVictory boolean
+  NumberOfTurns integer
+
+  Indexes {
+    (UserId, UpdatedAt) [name: 'IX_ArenaFights_UserId_UpdatedAt']
+  }
+}
+
+// ============================================================
+// BATTLE
+// ============================================================
+
+Table DungeonFights {
+  Id varchar [pk]
+  CreatedAt timestamp
+  UpdatedAt timestamp
+  IsDeleted boolean
+
+  UserId varchar [ref: > Users.Id, note: 'cascade']
+  DungeonId varchar [ref: > PremadeDungeons.Id, note: 'restrict']
+  IsVictory boolean
+  NumberOfAttempts integer
+
+  Indexes {
+    (UserId, UpdatedAt) [name: 'IX_DungeonFights_UserId_UpdatedAt']
+  }
+}
+
+// ============================================================
+// KEY TRANSFER (device-to-device encryption key handover)
+// ============================================================
+
+Table KeyTransferSessions {
+  Id varchar [pk]
+  CreatedAt timestamp
+  UpdatedAt timestamp
+  IsDeleted boolean
+
+  Token varchar [unique, note: 'IX_KeyTransferSessions_Token']
+  UserId varchar [ref: > Users.Id, note: 'cascade']
+  Status KeyTransferStatus
+  ExpiresAt timestamp
+  CompletedAt timestamp [null]
+
+  Indexes {
+    (UserId, Status) [name: 'IX_KeyTransferSessions_UserId_Status']
+  }
+}
+
+// ============================================================
+// BUG REPORTS (no FK on UserId; anonymous pre-create users can submit)
+// ============================================================
+
+Table BugReports {
+  Id varchar [pk]
+  CreatedAt timestamp
+  UpdatedAt timestamp
+  IsDeleted boolean
+
+  UserId varchar [null, note: 'no FK; anon users may submit before /users/create']
+  ContactEmail varchar
+  Description text
+  LogFilename varchar [null]
+  AppVersion varchar
+  Platform varchar
+  OsVersion varchar
+  DeviceModel varchar
+  ScreenshotFilenames text [null]
+}
+
+// ============================================================
+// WHATS NEW (global; promo and changelog feed)
+// ============================================================
+
+Table WhatsNewItems {
+  Id varchar [pk]
+  CreatedAt timestamp
+  UpdatedAt timestamp
+  IsDeleted boolean
+
+  Title varchar
+  Body text
+  PublishedAt timestamp
+  Type WhatsNewType
+
+  Indexes {
+    (IsDeleted, PublishedAt) [name: 'IX_WhatsNewItems_IsDeleted_PublishedAt']
+  }
+}

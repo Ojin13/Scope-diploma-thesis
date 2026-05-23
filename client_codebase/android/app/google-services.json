@@ -1,0 +1,55 @@
+{
+  "project_info": {
+    "project_number": "redacted",
+    "project_id": "redacted",
+    "storage_bucket": "redacted"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "redacted",
+        "android_client_info": {
+          "package_name": "redacted"
+        }
+      },
+      "oauth_client": [
+        {
+          "client_id": "redacted",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "redacted",
+            "certificate_hash": "redacted"
+          }
+        },
+        {
+          "client_id": "redacted",
+          "client_type": 3
+        }
+      ],
+      "api_key": [
+        {
+          "current_key": "redacted"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": [
+            {
+              "client_id": "redacted",
+              "client_type": 3
+            },
+            {
+              "client_id": "redacted",
+              "client_type": 2,
+              "ios_info": {
+                "bundle_id": "redacted",
+                "app_store_id": "redacted"
+              }
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

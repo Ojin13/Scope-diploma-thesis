@@ -1,0 +1,4 @@
+enum RetrospectionCategory {
+  general,
+  goalProgress,
+}

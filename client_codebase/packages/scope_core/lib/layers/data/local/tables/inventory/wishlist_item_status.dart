@@ -1,0 +1,4 @@
+enum WishlistItemStatus {
+  active,
+  purchased,
+}

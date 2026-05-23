@@ -1,0 +1,153 @@
+name: Deploy Android to Google Play Internal Testing
+
+on:
+  workflow_dispatch:
+
+jobs:
+  deploy-android:
+    name: Build and Deploy Android
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+
+    env:
+      # CRITICAL: Fastlane requires UTF-8 locale (CI systems often default to ASCII)
+      LANG: en_US.UTF-8
+      LC_ALL: en_US.UTF-8
+
+    steps:
+      # ============================================================================
+      # REPOSITORY SETUP
+      # ============================================================================
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      # ============================================================================
+      # JAVA SETUP
+      # Required for Android builds. AGP 8.12.3 requires JDK 17.
+      # ============================================================================
+      - name: Setup Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: 'temurin'
+          java-version: '17'
+
+      # ============================================================================
+      # FLUTTER ENVIRONMENT SETUP
+      # Uses FVM config for consistent Flutter version across CI and local dev
+      # ============================================================================
+      - name: Setup FVM
+        uses: kuhnroyal/flutter-fvm-config-action@v2
+
+      - name: Setup Flutter
+        uses: subosito/flutter-action@v2
+        with:
+          flutter-version: ${{ env.FLUTTER_VERSION }}
+          channel: stable
+          cache: true
+
+      - name: Install Very Good CLI
+        run: dart pub global activate very_good_cli
+
+      - name: Cache pub dependencies
+        uses: actions/cache@v4
+        with:
+          path: ~/.pub-cache
+          key: pub-${{ runner.os }}-${{ hashFiles('**/pubspec.lock') }}
+          restore-keys: pub-${{ runner.os }}-
+
+      - name: Cache Gradle dependencies and build cache
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/.gradle/caches
+            ~/.gradle/wrapper
+          key: gradle-${{ runner.os }}-${{ hashFiles('android/**/*.gradle*', 'android/**/gradle-wrapper.properties') }}
+          restore-keys: gradle-${{ runner.os }}-
+
+      - name: Get dependencies
+        run: very_good packages get --recursive
+
+      # ============================================================================
+      # ENVIRONMENT CONFIGURATION
+      # Decode production environment variables (API URLs, keys, etc.)
+      # ============================================================================
+      - name: Decode production .env
+        run: echo "${{ secrets.ENV_PRODUCTION }}" | base64 -d > .env
+
+      # ============================================================================
+      # RUBY & FASTLANE SETUP
+      # Ubuntu runners have Ruby pre-installed; setup-ruby provides bundler caching
+      # ============================================================================
+      - name: Setup Ruby
+        uses: ruby/setup-ruby@v1
+        with:
+          ruby-version: '3.2'
+          bundler-cache: true
+          working-directory: android
+
+      # ============================================================================
+      # ANDROID SIGNING SETUP
+      # Decode keystore and create key.properties for Gradle release signing
+      # key.properties is read by build.gradle.kts to configure signingConfigs
+      # ============================================================================
+      - name: Decode Android keystore
+        run: echo "${{ secrets.ANDROID_KEYSTORE_BASE64 }}" | base64 -d > android/app/upload-keystore.jks
+
+      - name: Create key.properties
+        run: |
+          cat > android/key.properties <<'EOF'
+          storePassword=${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          keyPassword=${{ secrets.ANDROID_KEY_PASSWORD }}
+          keyAlias=${{ secrets.ANDROID_KEY_ALIAS }}
+          storeFile=upload-keystore.jks
+          EOF
+
+      # ============================================================================
+      # GOOGLE PLAY API KEY
+      # Decode service account JSON for Fastlane upload authentication
+      # ============================================================================
+      - name: Decode Google Play service account key
+        run: echo "${{ secrets.GOOGLE_PLAY_KEY_JSON_BASE64 }}" | base64 -d > android/google-play-key.json
+
+      # ============================================================================
+      # BUILD
+      # Build release AAB with Flutter, signed via key.properties
+      # Mirrors iOS pattern: Flutter builds the binary, Fastlane handles deployment
+      # ============================================================================
+      - name: Build release AAB
+        env:
+          GRADLE_OPTS: -Dorg.gradle.daemon=false
+        run: flutter build appbundle --release --build-number=${{ github.run_number }}
+
+      # ============================================================================
+      # DEPLOY
+      # Upload pre-built AAB to Google Play Internal Testing track via Fastlane
+      # ============================================================================
+      - name: Upload to Google Play Internal Testing
+        working-directory: android
+        run: bundle exec fastlane internal
+
+      # ============================================================================
+      # OPTIONAL: UPLOAD AAB ARTIFACT
+      # Uncomment to save AAB file as GitHub artifact for debugging/archival
+      # ============================================================================
+      # - name: Upload AAB artifact
+      #   uses: actions/upload-artifact@v4
+      #   if: always()
+      #   with:
+      #     name: android-aab-build-${{ github.run_number }}
+      #     path: build/app/outputs/bundle/release/app-release.aab
+      #     retention-days: 7
+
+      # ============================================================================
+      # CLEANUP
+      # Remove sensitive files from runner
+      # Runs always (even on failure) to prevent secrets from persisting
+      # ============================================================================
+      - name: Cleanup secrets
+        if: always()
+        run: |
+          rm -f android/app/upload-keystore.jks
+          rm -f android/key.properties
+          rm -f android/google-play-key.json
+          rm -f .env

@@ -1,0 +1,1 @@
+enum AdventureQuestTier { bossFightOnly, multiPhase }

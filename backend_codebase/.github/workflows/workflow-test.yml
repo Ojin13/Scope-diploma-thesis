@@ -1,0 +1,41 @@
+name: Test
+
+on:
+  workflow_call:
+
+env:
+  DOTNET_SKIP_FIRST_TIME_EXPERIENCE: "true"
+  DOTNET_CLI_TELEMETRY_OPTOUT: "true"
+  # Scope.Api.IntegrationTests uses Testcontainers (PostgreSQL 17) which by
+  # default starts a Ryuk sidecar to reap abandoned containers. Ryuk has
+  # intermittent startup failures on GitHub-hosted Linux runners; disabling
+  # it is safe here because each job's VM is torn down after the run, so
+  # there are no leftover containers to reap.
+  TESTCONTAINERS_RYUK_DISABLED: "true"
+
+jobs:
+  test:
+    name: Test
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Setup .NET
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 8.0.x
+
+      - name: Cache NuGet packages
+        uses: actions/cache@v4
+        with:
+          path: ~/.nuget/packages
+          key: nuget-${{ runner.os }}-${{ hashFiles('**/*.csproj') }}
+          restore-keys: nuget-${{ runner.os }}-
+
+      - name: Restore dependencies
+        run: dotnet restore
+
+      - name: Test
+        run: dotnet test --configuration Release

@@ -1,0 +1,277 @@
+using Microsoft.EntityFrameworkCore;
+using Scope.Domain.Entities.Habits;
+using Scope.Infrastructure.Entities.Habits;
+
+namespace Scope.Infrastructure.Database.Seeding;
+
+public static class HabitIntervalSeeder
+{
+    private static readonly DateTime Ts = DateTime.UnixEpoch;
+
+    public static void SeedHabitIntervals(this ModelBuilder modelBuilder)
+    {
+        modelBuilder
+            .Entity<HabitIntervalEntity>()
+            .HasData(
+                // --- Times-based intervals ---
+                new HabitIntervalEntity
+                {
+                    Id = "interval_daily_1_times_all_week",
+                    CreatedAt = Ts,
+                    UpdatedAt = Ts,
+                    IsDeleted = false,
+                    GoalIntervalType = GoalIntervalType.PerDay,
+                    ShowHabitIntervalType = ShowHabitIntervalType.Daily,
+                    ShowHabitOnDays = "1,2,3,4,5,6,7",
+                    StartDate = Ts,
+                    CompletionGoal = 1,
+                    IsGlobal = true,
+                    IsTemplate = false,
+                    HabitUnitId = "unit_times",
+                    GoalUnitId = "unit_times",
+                },
+                new HabitIntervalEntity
+                {
+                    Id = "interval_daily_2_times_all_week",
+                    CreatedAt = Ts,
+                    UpdatedAt = Ts,
+                    IsDeleted = false,
+                    GoalIntervalType = GoalIntervalType.PerDay,
+                    ShowHabitIntervalType = ShowHabitIntervalType.Daily,
+                    ShowHabitOnDays = "1,2,3,4,5,6,7",
+                    StartDate = Ts,
+                    CompletionGoal = 2,
+                    IsGlobal = true,
+                    IsTemplate = false,
+                    HabitUnitId = "unit_times",
+                    GoalUnitId = "unit_times",
+                },
+                new HabitIntervalEntity
+                {
+                    Id = "interval_daily_1_times_weekdays",
+                    CreatedAt = Ts,
+                    UpdatedAt = Ts,
+                    IsDeleted = false,
+                    GoalIntervalType = GoalIntervalType.PerDay,
+                    ShowHabitIntervalType = ShowHabitIntervalType.Daily,
+                    ShowHabitOnDays = "1,2,3,4,5",
+                    StartDate = Ts,
+                    CompletionGoal = 1,
+                    IsGlobal = true,
+                    IsTemplate = false,
+                    HabitUnitId = "unit_times",
+                    GoalUnitId = "unit_times",
+                },
+                new HabitIntervalEntity
+                {
+                    Id = "interval_weekly_1_times_all_week",
+                    CreatedAt = Ts,
+                    UpdatedAt = Ts,
+                    IsDeleted = false,
+                    GoalIntervalType = GoalIntervalType.PerWeek,
+                    ShowHabitIntervalType = ShowHabitIntervalType.Daily,
+                    ShowHabitOnDays = "1,2,3,4,5,6,7",
+                    StartDate = Ts,
+                    CompletionGoal = 1,
+                    IsGlobal = true,
+                    IsTemplate = false,
+                    HabitUnitId = "unit_times",
+                    GoalUnitId = "unit_times",
+                },
+                new HabitIntervalEntity
+                {
+                    Id = "interval_weekly_2_times_all_week",
+                    CreatedAt = Ts,
+                    UpdatedAt = Ts,
+                    IsDeleted = false,
+                    GoalIntervalType = GoalIntervalType.PerWeek,
+                    ShowHabitIntervalType = ShowHabitIntervalType.Daily,
+                    ShowHabitOnDays = "1,2,3,4,5,6,7",
+                    StartDate = Ts,
+                    CompletionGoal = 2,
+                    IsGlobal = true,
+                    IsTemplate = false,
+                    HabitUnitId = "unit_times",
+                    GoalUnitId = "unit_times",
+                },
+                new HabitIntervalEntity
+                {
+                    Id = "interval_weekly_3_times_all_week",
+                    CreatedAt = Ts,
+                    UpdatedAt = Ts,
+                    IsDeleted = false,
+                    GoalIntervalType = GoalIntervalType.PerWeek,
+                    ShowHabitIntervalType = ShowHabitIntervalType.Daily,
+                    ShowHabitOnDays = "1,2,3,4,5,6,7",
+                    StartDate = Ts,
+                    CompletionGoal = 3,
+                    IsGlobal = true,
+                    IsTemplate = false,
+                    HabitUnitId = "unit_times",
+                    GoalUnitId = "unit_times",
+                },
+                new HabitIntervalEntity
+                {
+                    Id = "interval_weekly_4_times_all_week",
+                    CreatedAt = Ts,
+                    UpdatedAt = Ts,
+                    IsDeleted = false,
+                    GoalIntervalType = GoalIntervalType.PerWeek,
+                    ShowHabitIntervalType = ShowHabitIntervalType.Daily,
+                    ShowHabitOnDays = "1,2,3,4,5,6,7",
+                    StartDate = Ts,
+                    CompletionGoal = 4,
+                    IsGlobal = true,
+                    IsTemplate = false,
+                    HabitUnitId = "unit_times",
+                    GoalUnitId = "unit_times",
+                },
+                new HabitIntervalEntity
+                {
+                    Id = "interval_monthly_1_times",
+                    CreatedAt = Ts,
+                    UpdatedAt = Ts,
+                    IsDeleted = false,
+                    GoalIntervalType = GoalIntervalType.PerMonth,
+                    ShowHabitIntervalType = ShowHabitIntervalType.Monthly,
+                    ShowHabitOnDays = "1",
+                    StartDate = Ts,
+                    CompletionGoal = 1,
+                    IsGlobal = true,
+                    IsTemplate = false,
+                    HabitUnitId = "unit_times",
+                    GoalUnitId = "unit_times",
+                },
+                // --- Minute-based intervals ---
+                new HabitIntervalEntity
+                {
+                    Id = "interval_daily_5_minutes_all_week",
+                    CreatedAt = Ts,
+                    UpdatedAt = Ts,
+                    IsDeleted = false,
+                    GoalIntervalType = GoalIntervalType.PerDay,
+                    ShowHabitIntervalType = ShowHabitIntervalType.Daily,
+                    ShowHabitOnDays = "1,2,3,4,5,6,7",
+                    StartDate = Ts,
+                    CompletionGoal = 5,
+                    IsGlobal = true,
+                    IsTemplate = false,
+                    HabitUnitId = "unit_minute",
+                    GoalUnitId = "unit_minute",
+                },
+                new HabitIntervalEntity
+                {
+                    Id = "interval_daily_10_minutes_all_week",
+                    CreatedAt = Ts,
+                    UpdatedAt = Ts,
+                    IsDeleted = false,
+                    GoalIntervalType = GoalIntervalType.PerDay,
+                    ShowHabitIntervalType = ShowHabitIntervalType.Daily,
+                    ShowHabitOnDays = "1,2,3,4,5,6,7",
+                    StartDate = Ts,
+                    CompletionGoal = 10,
+                    IsGlobal = true,
+                    IsTemplate = false,
+                    HabitUnitId = "unit_minute",
+                    GoalUnitId = "unit_minute",
+                },
+                new HabitIntervalEntity
+                {
+                    Id = "interval_daily_15_minutes_all_week",
+                    CreatedAt = Ts,
+                    UpdatedAt = Ts,
+                    IsDeleted = false,
+                    GoalIntervalType = GoalIntervalType.PerDay,
+                    ShowHabitIntervalType = ShowHabitIntervalType.Daily,
+                    ShowHabitOnDays = "1,2,3,4,5,6,7",
+                    StartDate = Ts,
+                    CompletionGoal = 15,
+                    IsGlobal = true,
+                    IsTemplate = false,
+                    HabitUnitId = "unit_minute",
+                    GoalUnitId = "unit_minute",
+                },
+                new HabitIntervalEntity
+                {
+                    Id = "interval_daily_20_minutes_all_week",
+                    CreatedAt = Ts,
+                    UpdatedAt = Ts,
+                    IsDeleted = false,
+                    GoalIntervalType = GoalIntervalType.PerDay,
+                    ShowHabitIntervalType = ShowHabitIntervalType.Daily,
+                    ShowHabitOnDays = "1,2,3,4,5,6,7",
+                    StartDate = Ts,
+                    CompletionGoal = 20,
+                    IsGlobal = true,
+                    IsTemplate = false,
+                    HabitUnitId = "unit_minute",
+                    GoalUnitId = "unit_minute",
+                },
+                new HabitIntervalEntity
+                {
+                    Id = "interval_daily_30_minutes_all_week",
+                    CreatedAt = Ts,
+                    UpdatedAt = Ts,
+                    IsDeleted = false,
+                    GoalIntervalType = GoalIntervalType.PerDay,
+                    ShowHabitIntervalType = ShowHabitIntervalType.Daily,
+                    ShowHabitOnDays = "1,2,3,4,5,6,7",
+                    StartDate = Ts,
+                    CompletionGoal = 30,
+                    IsGlobal = true,
+                    IsTemplate = false,
+                    HabitUnitId = "unit_minute",
+                    GoalUnitId = "unit_minute",
+                },
+                new HabitIntervalEntity
+                {
+                    Id = "interval_daily_60_minutes_all_week",
+                    CreatedAt = Ts,
+                    UpdatedAt = Ts,
+                    IsDeleted = false,
+                    GoalIntervalType = GoalIntervalType.PerDay,
+                    ShowHabitIntervalType = ShowHabitIntervalType.Daily,
+                    ShowHabitOnDays = "1,2,3,4,5,6,7",
+                    StartDate = Ts,
+                    CompletionGoal = 60,
+                    IsGlobal = true,
+                    IsTemplate = false,
+                    HabitUnitId = "unit_minute",
+                    GoalUnitId = "unit_minute",
+                },
+                new HabitIntervalEntity
+                {
+                    Id = "interval_daily_90_minutes_weekdays",
+                    CreatedAt = Ts,
+                    UpdatedAt = Ts,
+                    IsDeleted = false,
+                    GoalIntervalType = GoalIntervalType.PerDay,
+                    ShowHabitIntervalType = ShowHabitIntervalType.Daily,
+                    ShowHabitOnDays = "1,2,3,4,5",
+                    StartDate = Ts,
+                    CompletionGoal = 90,
+                    IsGlobal = true,
+                    IsTemplate = false,
+                    HabitUnitId = "unit_minute",
+                    GoalUnitId = "unit_minute",
+                },
+                // --- Liter-based intervals ---
+                new HabitIntervalEntity
+                {
+                    Id = "interval_daily_2_liters_all_week",
+                    CreatedAt = Ts,
+                    UpdatedAt = Ts,
+                    IsDeleted = false,
+                    GoalIntervalType = GoalIntervalType.PerDay,
+                    ShowHabitIntervalType = ShowHabitIntervalType.Daily,
+                    ShowHabitOnDays = "1,2,3,4,5,6,7",
+                    StartDate = Ts,
+                    CompletionGoal = 2,
+                    IsGlobal = true,
+                    IsTemplate = false,
+                    HabitUnitId = "unit_liter",
+                    GoalUnitId = "unit_liter",
+                }
+            );
+    }
+}

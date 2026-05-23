@@ -1,0 +1,5 @@
+exclude_tags: "simulation"
+
+tags:
+  simulation:
+    skip: "Simulation tests are slow; run explicitly with `flutter test --tags simulation`"

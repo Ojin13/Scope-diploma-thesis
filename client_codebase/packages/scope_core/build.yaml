@@ -1,0 +1,12 @@
+targets:
+  $default:
+    builders:
+      drift_dev:
+        options:
+          # This is needed to allow storing timezone-aware DateTime values in drift db.
+          # To use ISO 8601 strings
+          # store_date_time_values_as_text: true
+          # https://drift.simonbinder.eu/guides/datetime-migrations/
+          # https://drift.simonbinder.eu/dart_api/tables/#datetime-options
+          # https://github.com/simolus3/drift/issues/3135
+          store_date_time_values_as_text: true

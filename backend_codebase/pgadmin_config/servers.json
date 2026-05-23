@@ -1,0 +1,15 @@
+{
+  "Servers": {
+    "1": {
+      "Name": "Local Postgres",
+      "Group": "Servers",
+      "Host": "postgres",
+      "Port": 5432,
+      "MaintenanceDB": "scope_db",
+      "Username": "scope_admin",
+      "Password": "<db-password>",
+      "SSLMode": "prefer",
+      "SavePassword": true
+    }
+  }
+}

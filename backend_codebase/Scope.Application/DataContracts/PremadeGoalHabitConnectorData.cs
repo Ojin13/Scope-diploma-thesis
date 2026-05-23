@@ -1,0 +1,13 @@
+using Scope.Application.DataContracts.Interfaces;
+
+namespace Scope.Application.DataContracts;
+
+public record PremadeGoalHabitConnectorData : IBaseSyncData
+{
+    public required string Id { get; init; }
+    public required string PremadeGoalId { get; init; }
+    public required string PremadeHabitId { get; init; }
+    public required DateTime CreatedAt { get; init; }
+    public required DateTime UpdatedAt { get; init; }
+    public required bool IsDeleted { get; init; }
+}

@@ -1,0 +1,129 @@
+name: Deploy to Cloud Run
+
+on:
+  workflow_call:  # Called from ci.yml after all quality stages pass
+  workflow_dispatch:  # Allow manual trigger for deploy-only runs
+
+env:
+  PROJECT_ID: ${{ secrets.GCP_PROJECT_ID }}
+  REGION: europe-central2 # Same as our GCS bucket
+  SERVICE_NAME: scope-api
+  REPOSITORY: scope-api
+  IMAGE_NAME: scope-api
+
+jobs:
+  build-and-deploy:
+    name: Build and Deploy
+    runs-on: ubuntu-latest
+    timeout-minutes: 30  # Kill job if it takes longer (prevents hung builds)
+
+    # Explicit permissions for this job
+    # Even though we use service account key auth, declaring permissions is good practice
+    permissions:
+      contents: read # needed for actions/checkout to work
+
+    steps:
+      # Clone repository into the runner (runner starts empty)
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      # Install .NET SDK (needed for migration bundle)
+      - name: Setup .NET
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 8.0.x
+
+      # Authenticate to Google Cloud using service account credentials
+      # This enables all subsequent gcloud and docker commands
+      - name: Google Cloud Auth
+        uses: google-github-actions/auth@v2
+        with:
+          credentials_json: ${{ secrets.GCP_CREDENTIALS_B64 }}
+
+      # Install gcloud CLI tool
+      - name: Set up Cloud SDK
+        uses: google-github-actions/setup-gcloud@v2
+
+      # Configure Docker to authenticate with Google Artifact Registry
+      # This allows us to push images to europe-west1-docker.pkg.dev
+      - name: Configure Docker for Artifact Registry
+        run: |
+          gcloud auth configure-docker ${{ env.REGION }}-docker.pkg.dev --quiet
+
+      # Set cleanup policy to delete untagged images (keeps only 'latest')
+      - name: Configure Artifact Registry cleanup policy
+        run: |
+          echo '[{"name":"delete-untagged","action":{"type":"Delete"},"condition":{"tagState":"UNTAGGED"}}]' > /tmp/policy.json
+          gcloud artifacts repositories set-cleanup-policies ${{ env.REPOSITORY }} \
+            --project=${{ env.PROJECT_ID }} \
+            --location=${{ env.REGION }} \
+            --policy=/tmp/policy.json \
+            --quiet
+
+      # Build Docker image and push to Artifact Registry
+      - name: Build and push Docker image
+        run: |
+          IMAGE_TAG="${{ env.REGION }}-docker.pkg.dev/${{ env.PROJECT_ID }}/${{ env.REPOSITORY }}/${{ env.IMAGE_NAME }}:latest"
+
+          docker build -t ${IMAGE_TAG} .
+          docker push ${IMAGE_TAG}
+
+          echo "IMAGE_TAG=${IMAGE_TAG}" >> $GITHUB_ENV
+
+      # Restore tools from .config/dotnet-tools.json manifest (includes dotnet-ef)
+      - name: Restore .NET tools
+        run: dotnet tool restore
+
+      # Create a standalone migration executable
+      # Bundle is self-contained and more reliable than 'dotnet ef database update'
+      - name: Create EF Migration Bundle
+        run: |
+          dotnet ef migrations bundle \
+            --project Migrations.PostgreSql/Migrations.PostgreSql.csproj \
+            --startup-project Migrations.PostgreSql/Migrations.PostgreSql.csproj \
+            --output efbundle \
+            --verbose
+
+      # Apply pending migrations to Supabase database
+      # IMPORTANT: If this fails, the workflow stops here - deployment won't happen
+      # This is intentional: new code might expect new schema, deploying without migrations = broken app
+      - name: Run EF Migrations
+        run: |
+          chmod +x ./efbundle
+          ./efbundle --connection "${{ secrets.SUPABASE_CONNECTION_STRING }}" --verbose
+
+      # Deploy to Cloud Run
+      # The URL is stable - it's generated once when service is created and never changes
+      # Each deploy creates a new "revision" but the URL stays the same
+      #
+      # Cloud Run includes a built-in load balancer:
+      #   - Automatically distributes traffic across instances
+      #   - Handles SSL/TLS termination (HTTPS)
+      #   - Provides health checks and DDoS protection
+      #
+      # Currently deployed to single region (europe-west1).
+      # For global low-latency, you can deploy to multiple regions with a Global HTTP(S) Load Balancer.
+      # Docs: https://cloud.google.com/run#apis-and-microservices
+      - name: Deploy to Cloud Run
+        id: deploy
+        uses: google-github-actions/deploy-cloudrun@v2
+        timeout-minutes: 10
+        with:
+          service: ${{ env.SERVICE_NAME }}
+          region: ${{ env.REGION }}
+          image: ${{ env.IMAGE_TAG }}  # Uses the value saved to $GITHUB_ENV earlier
+          env_vars: |
+            ASPNETCORE_ENVIRONMENT=Production
+            Database__ConnectionString=${{ secrets.SUPABASE_CONNECTION_STRING }}
+            Firebase__ServiceAccountJson=${{ secrets.FIREBASE_SERVICE_ACCOUNT_B64 }}
+            Gcs__BucketName=${{ secrets.GCS_BUCKET_NAME }}
+            JournalAi__ApiKey=${{ secrets.GEMINI_API_KEY }}
+            AppCheck__ProjectId=${{ secrets.FIREBASE_PROJECT_ID }}
+            AppCheck__Enabled=false
+          # Cloud Run resource configuration (allow-unauthenticated because it's a public API)
+          flags: '--memory=512Mi --cpu=1 --timeout=300s --concurrency=80 --min-instances=0 --max-instances=3 --allow-unauthenticated'
+
+      # Print the stable Cloud Run URL
+      - name: Show deployment URL
+        run: |
+          echo "Deployed to: ${{ steps.deploy.outputs.url }}"

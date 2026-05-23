@@ -1,0 +1,152 @@
+name: Deploy iOS to TestFlight
+
+on:
+  workflow_dispatch:
+
+jobs:
+  deploy-ios:
+    name: Build and Deploy iOS
+    runs-on: self-hosted
+    timeout-minutes: 60
+
+    env:
+      # CRITICAL: Fastlane requires UTF-8 locale (CI systems often default to ASCII)
+      LANG: en_US.UTF-8
+      LC_ALL: en_US.UTF-8
+      # Indicates CI environment to Fastlane (triggers setup_ci for keychain management)
+      CI: true
+
+    steps:
+      # ============================================================================
+      # REPOSITORY SETUP
+      # ============================================================================
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      # ============================================================================
+      # FLUTTER ENVIRONMENT SETUP
+      # Flutter is pre-installed on the self-hosted runner
+      # ============================================================================
+      - name: Install Very Good CLI
+        run: dart pub global activate very_good_cli
+
+      - name: Get dependencies
+        run: very_good packages get --recursive
+
+      # ============================================================================
+      # ENVIRONMENT CONFIGURATION
+      # Decode production environment variables (API URLs, keys, etc.)
+      # ============================================================================
+      - name: Decode production .env
+        run: echo "${{ secrets.ENV_PRODUCTION }}" | base64 -d > .env
+
+      # ============================================================================
+      # RUBY & FASTLANE SETUP
+      # Setup rbenv (Ruby version manager) for consistent Ruby 3.2.2 environment
+      # Required for Fastlane and CocoaPods to work correctly
+      # Path is updated only for the current shell session
+      # ============================================================================
+      - name: Setup rbenv
+        run: |
+          export PATH="$HOME/.rbenv/shims:$PATH"
+          eval "$(rbenv init - bash)"
+          echo "$HOME/.rbenv/shims" >> $GITHUB_PATH
+
+      - name: Install Fastlane dependencies
+        working-directory: ios
+        run: |
+          gem install bundler
+          bundle install
+
+      # ============================================================================
+      # IOS DEPENDENCIES
+      # Install CocoaPods dependencies for iOS plugins and native libraries
+      # --repo-update ensures CocoaPods specs are up to date
+      # ============================================================================
+      - name: Install CocoaPods
+        working-directory: ios
+        run: pod install --repo-update
+
+      # ============================================================================
+      # FLUTTER IOS CONFIGURATION
+      # Configure Flutter project for release build without actually building
+      # This step is required before Fastlane can build the IPA
+      # ============================================================================
+      - name: Configure Flutter for release
+        run: flutter build ios --config-only --release
+
+      # ============================================================================
+      # CODE SIGNING SETUP
+      # Decode and install iOS signing certificates and provisioning profiles
+      # Required for building and distributing to TestFlight
+      # ============================================================================
+      - name: Decode iOS signing files
+        run: |
+          echo "${{ secrets.IOS_CERTIFICATE_BASE64 }}" | base64 -d > ios/dist_cert.p12
+          echo "${{ secrets.IOS_PROVISIONING_PROFILE_BASE64 }}" | base64 -d > ios/profile.mobileprovision
+
+      - name: Install provisioning profile
+        run: |
+          mkdir -p ~/Library/MobileDevice/Provisioning\ Profiles
+          cp ios/profile.mobileprovision ~/Library/MobileDevice/Provisioning\ Profiles/
+
+      # ============================================================================
+      # APP STORE CONNECT API KEY
+      # Create API key file for TestFlight upload authentication
+      # Decodes base64 PEM key and creates JSON file for Fastlane
+      # ============================================================================
+      - name: Create App Store Connect API Key
+        working-directory: ios/fastlane
+        run: |
+          API_KEY_CONTENT=$(echo "${{ secrets.APP_STORE_CONNECT_API_KEY_BASE64 }}" | base64 -d)
+          jq -n \
+            --arg key_id "${{ secrets.APP_STORE_CONNECT_KEY_ID }}" \
+            --arg issuer_id "${{ secrets.APP_STORE_CONNECT_ISSUER_ID }}" \
+            --arg key "$API_KEY_CONTENT" \
+            '{
+              key_id: $key_id,
+              issuer_id: $issuer_id,
+              key: $key,
+              duration: 1200,
+              in_house: false
+            }' > app_store_api_key.json
+
+      # ============================================================================
+      # BUILD & DEPLOY
+      # Run Fastlane beta lane to:
+      # 1. Import signing certificate to temporary keychain
+      # 2. Disable automatic code signing
+      # 3. Build IPA with Release configuration
+      # 4. Upload to TestFlight
+      # 5. Cleanup keychain and re-enable automatic signing
+      # ============================================================================
+      - name: Build and upload to TestFlight
+        working-directory: ios
+        env:
+          PROVISIONING_PROFILE_NAME: ${{ secrets.PROVISIONING_PROFILE_NAME }}
+          BUILD_NUMBER: ${{ github.run_number }}
+          IOS_CERTIFICATE_PASSWORD: ${{ secrets.IOS_CERTIFICATE_PASSWORD }}
+        run: bundle exec fastlane beta build_number:${{ github.run_number }}
+
+      # ============================================================================
+      # OPTIONAL: UPLOAD IPA ARTIFACT
+      # Uncomment to save IPA file as GitHub artifact for debugging/archival
+      # ============================================================================
+      # - name: Upload IPA artifact
+      #   uses: actions/upload-artifact@v4
+      #   if: always()
+      #   with:
+      #     name: ios-ipa-build-${{ github.run_number }}
+      #     path: ios/build/Scope.ipa
+      #     retention-days: 7
+
+      # ============================================================================
+      # CLEANUP
+      # Remove sensitive files (certificates, API keys) from runner
+      # Runs always (even on failure) to prevent secrets from persisting
+      # ============================================================================
+      - name: Cleanup secrets
+        if: always()
+        run: |
+          rm -f ios/dist_cert.p12 ios/profile.mobileprovision ios/fastlane/app_store_api_key.json
+          rm -f ~/Library/MobileDevice/Provisioning\ Profiles/profile.mobileprovision

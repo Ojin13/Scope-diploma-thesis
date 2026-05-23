@@ -1,0 +1,18 @@
+name: CI
+
+concurrency:
+  group: ci-${{ github.head_ref || github.run_id }}
+  cancel-in-progress: true
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  analyze:
+    uses: ./.github/workflows/workflow-analyze.yaml
+
+  test:
+    uses: ./.github/workflows/workflow-test.yaml
